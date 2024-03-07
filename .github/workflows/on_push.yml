@@ -1,0 +1,40 @@
+name: Build
+
+on: push
+
+jobs:
+  test_build_deploy:
+    runs-on: ubuntu-latest
+    environment: default
+
+    steps:
+    - uses: actions/checkout@v3
+      with:
+        fetch-depth: 0
+
+# cache related steps
+    - name: Collect environment info
+      run: |
+        echo "ESP_IDF_VERSION=$(make print-ESP_IDF_VERSION)" >> $GITHUB_OUTPUT
+      id: envInfo
+
+    - name: Restore ESP IDF
+      id: cache-tools-esp
+      uses: actions/cache@v3
+      with:
+        path: |
+          build/.tools/esp
+          build/.tools/.esp-installed
+        key: cache-tools-esp-${{ steps.envInfo.outputs.ESP_IDF_VERSION }}
+
+# init build env
+    - name: Install system packages
+      run: make installed-system-packages
+
+    - name: Install ESP IDF
+      if: steps.cache-tools-esp.outputs.cache-hit != 'true'
+      run: make installed-esp-idf
+
+# build
+    - name: Build
+      run: make
