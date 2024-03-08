@@ -804,11 +804,20 @@ void App_Common_Init(Gpu_Hal_Context_t *phost) {
 
 	Gpu_Hal_Wr8(phost, REG_TRIM, 25);
 
+	// Do not hang indefinitely
+	static const unsigned MAX_ATTEMPS = 15;
+	unsigned attempts = 0;
+
 	/* read Register ID to check if chip ID series is correct */
 	chipid = Gpu_Hal_Rd8(phost, REG_ID);
-	while (chipid != 0x7C) {
+	while ((chipid != 0x7C) && (attempts++ < MAX_ATTEMPS)) {
 		chipid = Gpu_Hal_Rd8(phost, REG_ID);
 		Gpu_Hal_Sleep(100);
+	}
+
+	if (attempts == MAX_ATTEMPS) {
+		Gpu_Hal_Close(phost);
+		return;
 	}
 
 	/* read REG_CPURESET to confirm 0 is returned */
