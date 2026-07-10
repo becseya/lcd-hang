@@ -1,3 +1,3 @@
 #pragma once
 
-void demo(void);
+void main_lcd_halt(void);

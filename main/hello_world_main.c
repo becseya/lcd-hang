@@ -5,8 +5,5 @@
 
 void app_main(void)
 {
-    demo();
-
-    while(1)
-        ;
+    main_lcd_halt();
 }
