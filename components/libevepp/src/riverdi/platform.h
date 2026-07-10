@@ -46,12 +46,12 @@ typedef float          float_t;
 
 #define SPI_DEVICE    HSPI_HOST
 typedef enum {
-  GPIO_MISO = 25,
-  GPIO_MOSI = 23,
-  GPIO_SCLK = 19,
-  GPIO_CS   = 21,
-  GPIO_PD   = 18,
-  GPIO_INT  = 5
+  GPIO_MISO = 27,
+  GPIO_MOSI = 26,
+  GPIO_SCLK = 14,
+  GPIO_CS   = 25,
+  GPIO_PD   = 32,
+  GPIO_INT  = 33
 } gpio_name;
 
 #elif defined CONFIG_IDF_TARGET_ESP32S2 || \
