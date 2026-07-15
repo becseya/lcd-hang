@@ -1306,4 +1306,6 @@ typedef struct Gpu_FontsExt_t
 }Gpu_FontsExt_t;
 #endif
 
+#define REG_CMD_READ_FAULT_VALUE 0xfff
+
 #endif /* #ifndef _GPU_H_ */

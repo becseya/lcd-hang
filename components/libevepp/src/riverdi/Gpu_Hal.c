@@ -764,7 +764,13 @@ Gpu_Hal_CheckCmdBuffer (Gpu_Hal_Context_t  *host,
 void
 Gpu_Hal_WaitCmdfifo_empty (Gpu_Hal_Context_t *host)
 {
-  while(Gpu_Hal_Rd16(host,REG_CMD_READ) != Gpu_Hal_Rd16(host,REG_CMD_WRITE));
+  while(
+    (Gpu_Hal_Rd16(host,REG_CMD_READ) != Gpu_Hal_Rd16(host,REG_CMD_WRITE)) && 
+    (Gpu_Hal_Rd16(host,REG_CMD_READ) != REG_CMD_READ_FAULT_VALUE)
+  )
+  {
+    ;
+  }
 
   host->cmd_fifo_wp = Gpu_Hal_Rd16(host,REG_CMD_WRITE);
 }
