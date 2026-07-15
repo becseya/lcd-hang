@@ -72,12 +72,12 @@ void main_lcd_halt(void)
     {
       dl_start_and_clean();
 
-      sprintf(txtBuffer, "Hello world: %d", i);
+      sprintf(txtBuffer, "Loop %d, text %d", i, num_extra_txt);
       Gpu_CoCmd_Text(&host, 10, 10, font_handle, 0, (const char8_t *)txtBuffer);
 
       for (int j = 0; j < num_extra_txt; j++)
       {
-        Gpu_CoCmd_Text(&host, 10 + j, 50 + j, font_handle, 0, "Tri3423423423423");
+        Gpu_CoCmd_Text(&host, 10 + j, 50 + j, font_handle, 0, (const char8_t *)txtBuffer);
       }
 
       ESP_LOGI("lcd", "%s, buffer: %lu", txtBuffer, CmdBuffer_Index);
