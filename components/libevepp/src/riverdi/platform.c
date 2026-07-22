@@ -6,7 +6,7 @@
 #include "platform.h"
 
 spi_device_handle_t spi;
-bool wasDeinit = false;
+bool isInitalized = true;
 
 /*
  * platform_init()
@@ -65,7 +65,7 @@ platform_spi_init (Gpu_Hal_Context_t *host)
 void
 platform_spi_deinit (Gpu_Hal_Context_t *host)
 {
-  wasDeinit = true;
+  isInitalized = false;
   return;
 }
 
@@ -77,7 +77,7 @@ platform_spi_send_recv_byte (Gpu_Hal_Context_t  *host,
                              uchar8_t            data,
                              uint32_t            opt)
 {
-  if (unlikely(wasDeinit)) 
+  if (!unlikely(isInitalized)) 
     return 0;
 
   esp_err_t ret;
@@ -103,7 +103,7 @@ platform_spi_send_data (Gpu_Hal_Context_t  *host,
                         uint16_t            size,
                         uint32_t            opt)
 {
-  if (unlikely(wasDeinit)) 
+  if (!unlikely(isInitalized)) 
     return 0;
   
   esp_err_t ret;
