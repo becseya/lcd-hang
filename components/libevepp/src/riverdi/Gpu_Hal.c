@@ -40,6 +40,8 @@ Gpu_Hal_Init (Gpu_HalInit_t *halinit)
   return TRUE;
 }
 
+#define LOOP_LIMIT 1000
+bool infinite_loop_error = false;
 
 /*
  * Gpu_Hal_Open()
@@ -700,9 +702,18 @@ Gpu_Hal_WrCmdBuf (Gpu_Hal_Context_t  *host,
                   uint32_t            count)
 {
   uint32_t length =0, SizeTransfered = 0,availablefreesize;
+  int loop_count = 0;
 
   do
     {
+      loop_count++;
+      if (loop_count > LOOP_LIMIT)
+        {
+          printf("Gpu_Hal_WrCmdBuf: Loop exceeded max iterations\n");
+          infinite_loop_error = true;
+          break;
+        }
+
       length = count;
       availablefreesize = Gpu_Cmdfifo_Freespace(host);
 
@@ -748,9 +759,17 @@ Gpu_Hal_CheckCmdBuffer (Gpu_Hal_Context_t  *host,
                         uint32_t            count)
 {
   uint16_t getfreespace;
+  int loop_count = 0;
   do
     {
       getfreespace = Gpu_Cmdfifo_Freespace(host);
+      loop_count++;
+      if (loop_count > LOOP_LIMIT)
+        {
+          printf("Gpu_Hal_CheckCmdBuffer: Loop exceeded max iterations\n");
+          infinite_loop_error = true;
+          break;
+        }
     } while(getfreespace < count);
 }
 
@@ -764,13 +783,18 @@ Gpu_Hal_CheckCmdBuffer (Gpu_Hal_Context_t  *host,
 void
 Gpu_Hal_WaitCmdfifo_empty (Gpu_Hal_Context_t *host)
 {
+  int loop_count = 0;
   while(
     (Gpu_Hal_Rd16(host,REG_CMD_READ) != Gpu_Hal_Rd16(host,REG_CMD_WRITE)) && 
-    (Gpu_Hal_Rd16(host,REG_CMD_READ) != REG_CMD_READ_FAULT_VALUE)
+    (Gpu_Hal_Rd16(host,REG_CMD_READ) != REG_CMD_READ_FAULT_VALUE) &&
+    (++loop_count <= LOOP_LIMIT)
   )
   {
     ;
   }
+
+  if (loop_count > LOOP_LIMIT)
+    printf("Gpu_Hal_WaitCmdfifo_empty: Loop exceeded max iterations\n");
 
   host->cmd_fifo_wp = Gpu_Hal_Rd16(host,REG_CMD_WRITE);
 }
@@ -787,9 +811,17 @@ Gpu_Hal_WrCmdBuf_nowait (Gpu_Hal_Context_t  *host,
                          uint32_t            count)
 {
   uint32_t length =0, SizeTransfered = 0 , availablefreesize;
+  int loop_count = 0;
 
   do
     {
+      if (++loop_count > LOOP_LIMIT)
+        {
+          printf("Gpu_Hal_WrCmdBuf_nowait: Loop exceeded max iterations\n");
+          infinite_loop_error = true;
+          break;
+        }
+
       length = count;
       availablefreesize = Gpu_Cmdfifo_Freespace(host);
 
@@ -847,11 +879,19 @@ void
 Gpu_Hal_WaitLogo_Finish (Gpu_Hal_Context_t *host)
 {
   int16_t cmdrdptr,cmdwrptr;
+  int loop_count = 0;
 
   do
     {
       cmdrdptr = Gpu_Hal_Rd16(host,REG_CMD_READ);
       cmdwrptr = Gpu_Hal_Rd16(host,REG_CMD_WRITE);
+      loop_count++;
+      if (loop_count > LOOP_LIMIT)
+        {
+          printf("Gpu_Hal_WaitLogo_Finish: Loop exceeded max iterations\n");
+          infinite_loop_error = true;
+          break;
+        }
     } while ((cmdwrptr != cmdrdptr) || (cmdrdptr != 0));
 
   host->cmd_fifo_wp = 0;
@@ -999,10 +1039,19 @@ Fifo_WriteWait (Gpu_Hal_Context_t  *host,
 {
   uint32_t TotalBytes = Numbyte,currchunk = 0,FreeSpace;
   uint8_t *pbuff = buffer;
+  uint32_t loop_count = 0;
 
   /* blocking call, manage to check for the error case and break in case of error */
   while(TotalBytes > 0)
     {
+      loop_count++;
+      if(loop_count > LOOP_LIMIT)
+        {
+          printf("Fifo_WriteWait: Loop exceeded max iterations\n");
+          infinite_loop_error = true;
+          break;
+        }
+
       currchunk = TotalBytes;
       FreeSpace = Fifo_GetFreeSpace(host,pFifo);
 

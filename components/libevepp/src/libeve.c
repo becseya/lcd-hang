@@ -5,6 +5,7 @@
 #define FONT_HANDLE 31
 
 extern uint32_t CmdBuffer_Index;
+extern bool infinite_loop_error;
 
 Gpu_Hal_Context_t host;
 
@@ -25,10 +26,7 @@ void dl_finish()
   Gpu_Hal_WaitCmdfifo_empty(&host);
 }
 
-void check_for_error()
-{
-  if (Gpu_Hal_Rd16(&host, REG_CMD_READ) == REG_CMD_READ_FAULT_VALUE)
-  {
+void fix_5_7_Coprocessor_Fault() {
     static char buffer[128];
     Gpu_Hal_RdMem(&host, RAM_ERR_REPORT, (uint8_t *)buffer, sizeof(buffer));
     ESP_LOGE("lcd", "Coprocessor Fault: %s", buffer);
@@ -51,6 +49,68 @@ void check_for_error()
     // based on trial and error
     Gpu_ClearScreen(&host);
     host.cmd_fifo_wp = Gpu_Hal_Rd16(&host, REG_CMD_WRITE);
+}
+
+void reset_lcd()
+{
+    uint8_t CMD_ACTIVE[] =  {0x00 , 0x00, 0x00};
+    uint8_t CMD_RESET[] =  {0x68 , 0x00, 0x00};
+
+    // reset lines, wait for ringing
+    platform_gpio_value(&host, GPIO_MISO, GPIO_LOW);
+    platform_gpio_value(&host, GPIO_MOSI, GPIO_LOW);
+    platform_gpio_value(&host, GPIO_SCLK, GPIO_LOW);
+    platform_gpio_value(&host, GPIO_CS, GPIO_LOW);
+    platform_gpio_value(&host, GPIO_PD, GPIO_LOW);
+    platform_sleep_ms(100);
+
+    // release reset, wait for boot
+    platform_gpio_value(&host, GPIO_PD, GPIO_HIGH);
+    platform_gpio_value(&host, GPIO_CS, GPIO_HIGH);
+    platform_sleep_ms(50);
+    platform_gpio_value(&host, GPIO_CS, GPIO_LOW);
+
+    // send reset
+    platform_spi_send_data(&host, CMD_RESET, 3, 0);
+    platform_gpio_value(&host, GPIO_CS, GPIO_HIGH);
+    platform_sleep_ms(300);
+
+    // send activate
+    platform_gpio_value(&host, GPIO_CS, GPIO_LOW);
+    platform_spi_send_data(&host, CMD_ACTIVE, 3, 0);
+    platform_gpio_value(&host, GPIO_CS, GPIO_HIGH);
+    platform_sleep_ms(300);
+
+    // read chip id
+    static const unsigned MAX_ATTEMPS = 15;
+    unsigned attempts = 0;
+
+    /* read Register ID to check if chip ID series is correct */
+    char chipid = Gpu_Hal_Rd8(&host, REG_ID);
+    while ((chipid != 0x7C) && (attempts++ < MAX_ATTEMPS)) {
+      chipid = Gpu_Hal_Rd8(&host, REG_ID);
+      Gpu_Hal_Sleep(100);
+    }
+
+    printf("Chip ID after %d attempts: 0x%02X\n", attempts, chipid);
+}
+
+void check_for_error()
+{
+  if (Gpu_Hal_Rd16(&host, REG_CMD_READ) == REG_CMD_READ_FAULT_VALUE)
+  {
+    fix_5_7_Coprocessor_Fault();
+  }
+
+  if (infinite_loop_error)
+  {
+    // does not help
+    fix_5_7_Coprocessor_Fault();
+
+    // does not return expected chip id
+    reset_lcd();
+
+    infinite_loop_error = false;
   }
 }
 

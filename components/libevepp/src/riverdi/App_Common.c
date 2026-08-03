@@ -54,7 +54,7 @@ void App_WrCoCmd_Buffer(Gpu_Hal_Context_t *phost, uint32_t cmd) {
 	/* Prevent buffer overflow */
 	if (CmdBuffer_Index >= CMD_FIFO_SIZE)
 	{
-		//printf("CmdBuffer overflow\n");
+		printf("CmdBuffer overflow\n");
 
 		if (CmdBuffer_Index > 0) {
 			Gpu_Hal_WrCmdBuf_nowait(phost, CmdBuffer, CmdBuffer_Index);
